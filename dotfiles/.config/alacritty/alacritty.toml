@@ -44,20 +44,16 @@ bindings = [
   # Splits
   { key = "Return", mods = "Control|Shift", chars = "\uE001" }, # split
   { key = "Space",  mods = "Control|Shift", chars = "\uE002" }, # split
-  # Resizing (Ctrl+Shift+Arrows)
-  { key = "Left",  mods = "Control|Shift", chars = "\uE010" },
-  { key = "Right", mods = "Control|Shift", chars = "\uE011" },
-  { key = "Up",    mods = "Control|Shift", chars = "\uE012" },
-  { key = "Down",  mods = "Control|Shift", chars = "\uE013" },
-  # Maximize / restore (zoom)
-  { key = "X", mods = "Control|Shift", chars = "\uE050" },
+  # Resizing (Ctrl+Shift+h/j/k/l)
+  { key = "H", mods = "Control|Shift", chars = "\uE010" },
+  { key = "L", mods = "Control|Shift", chars = "\uE011" },
+  { key = "K", mods = "Control|Shift", chars = "\uE012" },
+  { key = "J", mods = "Control|Shift", chars = "\uE013" },
   { key = "F11", action = "ToggleFullScreen" },
   # Rotate panes
   { key = "R", mods = "Super|Shift", chars = "\uE020" },
   # New session
   { key = "S", mods = "Control|Shift", chars = "\uE030" },
-  { key = "Left",  mods = "Alt|Shift", chars = "\uE040" },
-  { key = "Right", mods = "Alt|Shift", chars = "\uE041" },
   # New line
   { key = "Return", mods = "Shift", chars = "\n" }
 ]
