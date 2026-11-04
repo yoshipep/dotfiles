@@ -10,9 +10,10 @@ let g:neoformat_clangformat = {
         \ }
 let g:neoformat_enabled_c = ['clangformat']
 
+" -m enables the text wrapping configured in latexindent.yaml (120 columns)
 let g:neoformat_tex_latexindent = {
             \ 'exe': 'latexindent',
-            \ 'args': ['-m'],
+            \ 'args': ['-m', '-l=' . expand('~/.config/latexindent/latexindent.yaml')],
             \ 'stdin': 1
             \ }
 
@@ -20,7 +21,13 @@ let g:neoformat_tex_latexindent = {
 let g:neoformat_enabled_markdown = ['prettier']
 let g:neoformat_markdown_prettier = {
             \ 'exe': 'prettier',
-            \ 'args': ['--parser', 'markdown', '--prose-wrap', 'preserve'],
+            \ 'args': ['--parser', 'markdown', '--prose-wrap', 'always', '--print-width', '120'],
+            \ 'stdin': 1
+            \ }
+
+let g:neoformat_python_autopep8 = {
+            \ 'exe': 'autopep8',
+            \ 'args': ['-', '--max-line-length', '120'],
             \ 'stdin': 1
             \ }
 
