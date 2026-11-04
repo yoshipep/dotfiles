@@ -153,9 +153,9 @@ vim.api.nvim_create_autocmd('LspAttach', {
         map('n', '<leader>[', function() vim.diagnostic.jump({ count = -1, float = true }) end)
         map('n', '<leader>]', function() vim.diagnostic.jump({ count = 1, float = true }) end)
 
-        map('n', '<leader>la', tb('diagnostics'))
-        map('n', '<leader>lo', tb('lsp_document_symbols'))
-        map('n', '<leader>ls', tb('lsp_dynamic_workspace_symbols'))
+        map('n', '<leader>La', tb('diagnostics'))
+        map('n', '<leader>Lo', tb('lsp_document_symbols'))
+        map('n', '<leader>Ls', tb('lsp_dynamic_workspace_symbols'))
 
         if client and client:supports_method('textDocument/documentHighlight') then
             local grp = vim.api.nvim_create_augroup('lsp_highlight_' .. buf, { clear = true })

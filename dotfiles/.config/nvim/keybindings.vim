@@ -1,7 +1,7 @@
 " ============================================================================
 " KEYBINDINGS
 " ============================================================================
-" LSP keys (gd, gy, gi, gr, K, <leader>rn, <leader>a/ac/qf, <leader>[ ], <leader>la/lo/ls)
+" LSP keys (gd, gy, gi, gr, K, <leader>rn, <leader>a/ac/qf, <leader>[ ], <leader>La/Lo/Ls)
 " are buffer-local, set when a language server attaches: see lua/lsp_config.lua.
 
 " --- File Operations ---
@@ -10,7 +10,7 @@ nnoremap <F5> :e <CR>
 " Write current file
 nnoremap <C-S> :w <CR>
 " Quit VIM
-nnoremap <C-X> :q <CR>
+nnoremap <C-Q> :q <CR>
 nnoremap <C-n> :enew<CR>
 " Close current buffer; <M-W> discards changes
 nnoremap <M-w> :bwipeout <CR>
@@ -36,14 +36,20 @@ nmap <leader>8 <Plug>AirlineSelectTab8
 nmap <leader>9 <Plug>AirlineSelectTab9
 
 " --- Window/Split Navigation ---
-nnoremap <silent> <leader><Up>    :wincmd k<CR>
-nnoremap <silent> <leader><Down>  :wincmd j<CR>
-nnoremap <silent> <leader><Left>  :wincmd h<CR>
-nnoremap <silent> <leader><Right> :wincmd l<CR>
+nnoremap <silent> <leader>k :wincmd k<CR>
+nnoremap <silent> <leader>j :wincmd j<CR>
+nnoremap <silent> <leader>h :wincmd h<CR>
+nnoremap <silent> <leader>l :wincmd l<CR>
+
+" --- Arrow keys off in normal mode (use h/j/k/l) ---
+nnoremap <Up> <Nop>
+nnoremap <Down> <Nop>
+nnoremap <Left> <Nop>
+nnoremap <Right> <Nop>
 
 " --- Word Manipulation ---
-" Remove backwards to start of line
-nnoremap Q d0
+" Remove backwards to the first non-blank character (keeps the indentation)
+nnoremap Q d^
 
 " --- Search ---
 " Search next / previous instance of current word
@@ -81,7 +87,7 @@ nnoremap <leader>cp :let @+=expand('%:p')<CR>
 nnoremap <silent> <leader>G :Git<CR>
 
 " --- gitsigns.nvim ---
-nnoremap <silent> <leader>hp :Gitsigns preview_hunk<CR>
+nnoremap <silent> <leader>ph :Gitsigns preview_hunk<CR>
 nnoremap <silent> <leader>rh :Gitsigns reset_hunk<CR>
 nnoremap <silent> ]c :Gitsigns next_hunk<CR>
 nnoremap <silent> [c :Gitsigns prev_hunk<CR>
