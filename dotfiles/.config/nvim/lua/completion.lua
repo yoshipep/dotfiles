@@ -17,14 +17,15 @@ require('blink.cmp').setup({
         },
         ['<S-Tab>'] = { 'select_prev', 'snippet_backward', 'fallback' },
         ['<CR>'] = { 'accept', 'fallback' },
-        ['<C-q>'] = { 'cancel' },
+        -- <C-e> (preset) hides the menu
     },
     completion = {
         accept = { auto_brackets = { enabled = false } },
         menu = { border = 'single' },
         documentation = { auto_show = true, window = { border = 'single' } },
     },
-    signature = { enabled = true, window = { border = 'single' } },
+    -- Hidden until <C-k> toggles it: auto-shown, it competes with the menu
+    signature = { enabled = true, trigger = { enabled = false }, window = { border = 'single' } },
     snippets = { preset = 'luasnip' },
     sources = {
         default = { 'lsp', 'path', 'snippets', 'buffer' },
