@@ -15,7 +15,13 @@ vim.api.nvim_create_autocmd('FileType', {
   },
   callback = function()
     pcall(vim.treesitter.start)
-    vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+    -- ts indent misplaces a fresh // line (O in a class body); cindent doesn't
+    if vim.bo.filetype == "c" or vim.bo.filetype == "cpp" then
+      vim.bo.indentexpr = ""
+      vim.bo.cindent = true
+    else
+      vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+    end
   end,
 })
 
