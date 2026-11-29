@@ -64,8 +64,7 @@ vnoremap <leader>d "_d
 vnoremap <leader>p "_dP
 
 " --- Neo-tree ---
-nnoremap <silent> <C-A> :Neotree toggle<CR>
-nnoremap <silent> <C-G> :Neotree reveal<CR>
+nnoremap <silent> <leader>e :Neotree toggle<CR>
 
 " --- Documentation Generator (Doge) ---
 nmap <silent> <leader>dg <Plug>(doge-generate)

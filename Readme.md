@@ -52,7 +52,7 @@ On non-apt or no-sudo boxes, `syspkgs-*` are skipped; user-space components stil
 ## Editor & Docs Workflow
 
 - **Neovim**: native LSP + blink.cmp + treesitter, 8 themes.
-- **Keys (no arrow keys)**: tmux prefix `Ctrl+Space`; `Alt+h/j/k/l` pane focus, `Alt+,` / `Alt+.` windows, `Alt+<` / `Alt+>` sessions, `Alt+m` zoom, `Ctrl+Shift+h/j/k/l` resize (Alacritty sends these as codes to tmux). Neovim: arrows disabled in normal mode, `<leader>h/j/k/l` window focus, `Ctrl-Q` quit, `Ctrl-E` closes the completion menu, `Ctrl-K` toggles the signature window.
+- **Keys (no arrow keys)**: tmux prefix `Ctrl+Space`; `Alt+h/j/k/l` pane focus, `Alt+,` / `Alt+.` windows, `Alt+<` / `Alt+>` sessions, `Alt+m` zoom, `Ctrl+Shift+h/j/k/l` resize (Alacritty sends these as codes to tmux). Neovim: arrows disabled in normal mode, `<leader>h/j/k/l` window focus, `Ctrl-Q` quit, `<leader>e` Neo-tree, `Ctrl-E` closes the completion menu, `Ctrl-K` toggles the signature window.
 - **Formatting**: on save, wrapped at 120 columns — clang-format (`.clang-format`, comments reflow), Prettier (markdown), autopep8, rustfmt (`~/.config/rustfmt`), latexindent (`~/.config/latexindent`).
 - **Markdown / notes**: markview renders inline automatically (normal/insert/command modes; hybrid on insert shows raw source only on the line being edited). Browser preview via `markdown-preview.nvim` — `<leader>mp` opens one tab that follows the active buffer; `mkdnflow` navigates between note files (`<CR>` follow link, `<BS>`/`<Del>` history).
 - **Sphinx**: `sphinx-serve [dir]` (or `:SphinxServe` / `<leader>sp` in nvim) — creates a per-project venv, installs its requirements, and live-reloads the build in the browser.
