@@ -157,6 +157,12 @@ vim.api.nvim_create_autocmd('LspAttach', {
         map('n', '<leader>Lo', tb('lsp_document_symbols'))
         map('n', '<leader>Ls', tb('lsp_dynamic_workspace_symbols'))
 
+        -- Header <-> source (command from nvim-lspconfig's clangd config)
+        if client and client.name == 'clangd' then
+            map('n', '<leader>o', '<cmd>LspClangdSwitchSourceHeader<CR>')
+            map('n', '<leader>O', '<cmd>vsplit | LspClangdSwitchSourceHeader<CR>')
+        end
+
         if client and client:supports_method('textDocument/documentHighlight') then
             local grp = vim.api.nvim_create_augroup('lsp_highlight_' .. buf, { clear = true })
             vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {

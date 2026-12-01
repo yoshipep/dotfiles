@@ -1,8 +1,9 @@
 " ============================================================================
 " KEYBINDINGS
 " ============================================================================
-" LSP keys (gd, gy, gi, gr, K, <leader>rn, <leader>a/ac/qf, <leader>[ ], <leader>La/Lo/Ls)
-" are buffer-local, set when a language server attaches: see lua/lsp_config.lua.
+" LSP keys (gd, gy, gi, gr, K, <leader>rn, <leader>a/ac/qf, <leader>[ ], <leader>La/Lo/Ls,
+" clangd only: <leader>o/O header <-> source) are buffer-local, set when a language server attaches:
+" see lua/lsp_config.lua.
 
 " --- File Operations ---
 " Refresh current file
