@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# Run a build command, on the host or inside the project's container, and print
+# its output with absolute host paths, so editors (nvim quickfix) can jump to
+# the errors.
+#
+#   cbuild make all
+#   cbuild cmake --build build
+#   cbuild              # build= from .cbuild, else make / cmake --build build
+#
+# The project root is the nearest directory (from $PWD up) with a .cbuild file;
+# without one, $PWD on the host. All keys are optional:
+#
+#   container=aarch64_kernel          # build in this docker container (else on the host)
+#   path=/home/dev/aarch64_kernel     # with container: the project root inside it
+#   user=dev                          # with container: docker exec -u (default: the image's user)
+#   build=make all                    # command when none is given
+#
+# With no command and no build=: make if there's a Makefile, cmake --build build
+# if there's build/CMakeCache.txt.
+#
+# A command given on the line runs in the current directory; build= and the
+# detected ones run at the project root. In a container that's the matching
+# directory inside it, and the command runs in a login
+# shell (bash -lc) so ~/.profile PATH additions (cargo, ...) apply, and container
+# paths in the output become host paths. Both ways, relative paths in
+# diagnostics ("src/a.c:3:", "--> src/a.rs:3:5", Ninja's "../src/a.c:3:") become
+# absolute host paths. Exit status is the build's.
+
+set -o pipefail
+
+root=$PWD
+while [[ ! -f $root/.cbuild && $root != / ]]; do
+    root=$(dirname "$root")
+done
+
+container= cpath= build= user=
+if [[ -f $root/.cbuild ]]; then
+    while IFS='=' read -r key value; do
+        case $key in
+            container) container=$value ;;
+            path) cpath=${value%/} ;;
+            build) build=$value ;;
+            user) user=$value ;;
+        esac
+    done < <(sed -e 's/[[:space:]]*#.*//' -e '/^[[:space:]]*$/d' "$root/.cbuild")
+else
+    root=$PWD
+fi
+
+[[ -z $container || -n $cpath ]] || { echo "cbuild: $root/.cbuild: container= needs path=" >&2; exit 2; }
+
+# A given command runs in the current directory; the project's own (build= or
+# detected) runs at the project root
+here=$root
+if (($# > 0)); then
+    cmd="$*"
+    here=$PWD
+elif [[ -n $build ]]; then
+    cmd=$build
+elif [[ -f $root/Makefile || -f $root/makefile || -f $root/GNUmakefile ]]; then
+    cmd=make
+elif [[ -f $root/build/CMakeCache.txt ]]; then
+    cmd="cmake --build build"
+else
+    echo "cbuild: no command given, no build= in .cbuild, no Makefile or build/CMakeCache.txt in $root" >&2
+    exit 2
+fi
+
+# Directories a compiler may have run in, for resolving relative paths: Ninja and
+# CMake builds run in their build directory and print paths relative to it.
+build_dirs=$(find "$root" -maxdepth 3 \( -name build.ninja -o -name CMakeCache.txt \) \
+    -not -path '*/.git/*' -printf '%h\n' 2>/dev/null | sort -u | tr '\n' ':')
+
+cdir=$cpath${here#"$root"}
+
+run() {
+    if [[ -n $container ]]; then
+        docker exec ${user:+-u "$user"} -w "$cdir" "$container" bash -lc "$cmd"
+    else
+        cd "$here" && bash -c "$cmd"
+    fi
+}
+
+if [[ -n $container ]]; then
+    echo "cbuild: [$container] $cdir\$ $cmd"
+else
+    echo "cbuild: [host] $here\$ $cmd"
+fi
+
+run 2>&1 |
+awk -v croot="$cpath" -v hroot="$root" -v hcwd="$here" -v bdirs="$build_dirs" '
+function exists(f,    line, r) {
+    r = (getline line < f)
+    close(f)
+    return r >= 0
+}
+# Relative path -> absolute host path, trying the directories a compiler may
+# have run in; unchanged when no match (not a file, or not found)
+function resolve(p,    i, n, dirs, cand) {
+    if (p ~ /^\//) return p
+    n = split(entered ":" hcwd ":" hroot ":" bdirs, dirs, ":")
+    for (i = 1; i <= n; i++) {
+        if (dirs[i] == "") continue
+        cand = dirs[i] "/" p
+        if (exists(cand)) return cand
+    }
+    return p
+}
+{
+    # Container root -> host root everywhere (left to right: safe when the
+    # host path contains the container path). Host builds have no croot.
+    if (croot != "") {
+        out = ""; s = $0
+        while ((i = index(s, croot)) > 0) {
+            out = out substr(s, 1, i - 1) hroot
+            s = substr(s, i + length(croot))
+        }
+        $0 = out s
+    }
+
+    # make/ninja "Entering directory <quote>dir<quote>": 19 chars, quote, dir, quote
+    if (match($0, /Entering directory [`'\''"][^`'\''"]+[`'\''"]/)) {
+        d = substr($0, RSTART + 20, RLENGTH - 21)
+        entered = (d ~ /^\//) ? d : hcwd "/" d
+    }
+
+    # rustc continuation line: "  --> path:line:col"
+    if (match($0, /^ *--> [^ :]+:[0-9]+/)) {
+        pre = substr($0, 1, index($0, "-->") + 3)
+        rest = substr($0, length(pre) + 1)
+        p = substr(rest, 1, index(rest, ":") - 1)
+        $0 = pre resolve(p) substr(rest, length(p) + 1)
+    }
+    # gcc/clang/gas/cmake style: "path:line:..."
+    else if (match($0, /^[^ :]+:[0-9]+[:,]/)) {
+        p = substr($0, 1, index($0, ":") - 1)
+        $0 = resolve(p) substr($0, length(p) + 1)
+    }
+    # cmake: "CMake Error at path:line (...)"
+    else if (match($0, /^CMake (Error|Warning)[^:]* at [^ :]+:[0-9]+/)) {
+        pre = substr($0, 1, index($0, " at ") + 3)
+        rest = substr($0, length(pre) + 1)
+        p = substr(rest, 1, index(rest, ":") - 1)
+        $0 = pre resolve(p) substr(rest, length(p) + 1)
+    }
+    print
+    fflush()
+}'

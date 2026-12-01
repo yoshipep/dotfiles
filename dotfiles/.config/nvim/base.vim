@@ -17,6 +17,8 @@ set nospell
 set list
 set listchars=eol:⏎,tab:␉·,trail:␠,nbsp:⎵
 set noshowmode
+" Files open unfolded; the folds themselves come from nvim-ufo (lua/ufo_config.lua)
+set foldlevel=99
 
 " Indentation & Formatting
 filetype plugin indent on
@@ -81,3 +83,6 @@ lua require('treesitter_config')
 lua require('ansi_config')
 lua require('gitsigns_config')
 lua require('todo_comments_config')
+lua require('whichkey_config')
+lua require('ufo_config')
+lua require('build_config')

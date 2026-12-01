@@ -40,11 +40,13 @@ return {
     { 'kkoomen/vim-doge', build = ':call doge#install()' },
     { 'stsewd/isort.nvim', build = ':UpdateRemotePlugins' },
     'folke/todo-comments.nvim',
+    'stevearc/overseer.nvim',
 
     -- Navigation & search
     'nvim-lua/plenary.nvim',
     { 'nvim-telescope/telescope.nvim', branch = 'master' },
     { 'nvim-telescope/telescope-fzf-native.nvim', build = 'make' },
+    'nvim-telescope/telescope-ui-select.nvim',
     'MunifTanjim/nui.nvim',
     { 'nvim-neo-tree/neo-tree.nvim', branch = 'v3.x' },
 
@@ -62,4 +64,7 @@ return {
         end,
     },
     '0xferrous/ansi.nvim',
+    'folke/which-key.nvim',
+    'kevinhwang91/promise-async',
+    'kevinhwang91/nvim-ufo',
 }

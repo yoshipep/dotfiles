@@ -52,8 +52,16 @@ On non-apt or no-sudo boxes, `syspkgs-*` are skipped; user-space components stil
 ## Editor & Docs Workflow
 
 - **Neovim**: native LSP + blink.cmp + treesitter, 8 themes.
-- **Keys (no arrow keys)**: tmux prefix `Ctrl+Space`; `Alt+h/j/k/l` pane focus, `Alt+,` / `Alt+.` windows, `Alt+<` / `Alt+>` sessions, `Alt+m` zoom, `Ctrl+Shift+h/j/k/l` resize (Alacritty sends these as codes to tmux). Neovim: arrows disabled in normal mode, `<leader>h/j/k/l` window focus, `Ctrl-Q` quit, `<leader>e` Neo-tree, `Ctrl-E` closes the completion menu, `Ctrl-K` toggles the signature window.
+- **Keys (no arrow keys)**: tmux prefix `Ctrl+Space`; `Alt+h/j/k/l` pane focus, `Alt+,` / `Alt+.` windows, `Alt+<` / `Alt+>` sessions, `Alt+m` zoom, `Alt+p` scratch shell in a popup (closes on exit), `Ctrl+Shift+h/j/k/l` resize (Alacritty sends these as codes to tmux). Neovim: arrows disabled in normal mode, `<leader>h/j/k/l` window focus, `Ctrl-Q` quit, `<leader>e` Neo-tree, `<leader>o` / `<leader>O` header ↔ source (clangd; `O` in a vertical split), `Ctrl-E` closes the completion menu, `Ctrl-K` toggles the signature window.
 - **Formatting**: on save, wrapped at 120 columns — clang-format (`.clang-format`, comments reflow), Prettier (markdown), autopep8, rustfmt (`~/.config/rustfmt`), latexindent (`~/.config/latexindent`).
+- **Building (host or container)**: `scripts/cbuild [cmd]` runs a build command (make, cmake, ninja, cargo, ...) on the host, or inside the project's container via `docker exec` + `bash -lc` when `.cbuild` names one, and prints compiler paths as absolute host paths so errors are jumpable. An optional `.cbuild` at the project root (every key optional):
+  ```
+  container=aarch64_kernel          # build in this container (else on the host)
+  path=/home/dev/aarch64_kernel     # with container: project root inside it
+  user=dev                          # with container: docker exec -u
+  build=make all                    # command when cbuild gets none
+  ```
+  Without a command or `build=`: `make` if there's a Makefile, `cmake --build build` if there's `build/CMakeCache.txt`. In nvim (overseer.nvim): `<leader>bb` builds (last command, else the default above), `<leader>bc` prompts for a command, `<leader>bo` toggles the task list/output. Errors and warnings (gcc/clang, gas, rustc, CMake) go to the quickfix list; a failed build docks its output, a successful one closes both.
 - **Markdown / notes**: markview renders inline automatically (normal/insert/command modes; hybrid on insert shows raw source only on the line being edited). Browser preview via `markdown-preview.nvim` — `<leader>mp` opens one tab that follows the active buffer; `mkdnflow` navigates between note files (`<CR>` follow link, `<BS>`/`<Del>` history).
 - **Sphinx**: `sphinx-serve [dir]` (or `:SphinxServe` / `<leader>sp` in nvim) — creates a per-project venv, installs its requirements, and live-reloads the build in the browser.
 - **PDFs**: evince (vimtex viewer).
@@ -221,6 +229,7 @@ Built from source in `/opt/gdb`:
 │   ├── waybar_docker_status.sh  # Docker firewall status for waybar
 │   ├── waybar_ip.sh             # LAN IP for waybar (default-route source)
 │   ├── tmux-sessionizer.sh      # Session switcher: tmuxinator projects + dirs (prefix+f)
+│   ├── cbuild                   # Build on the host or in the project's container (.cbuild), host paths in output
 │   ├── seek                     # Hex dump at file offset
 │   ├── sz                       # Print file size
 │   └── opensocat                # Quick TCP listener on :9090
