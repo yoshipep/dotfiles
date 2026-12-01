@@ -57,12 +57,7 @@ return {
 
     -- UI
     'nvim-tree/nvim-web-devicons',
-    {
-        'vim-airline/vim-airline',
-        init = function() -- airline reads its g:airline* settings when it loads
-            vim.cmd.source(vim.fn.stdpath('config') .. '/plugins.conf/vim-airline.vim')
-        end,
-    },
+    'nvim-lualine/lualine.nvim',
     '0xferrous/ansi.nvim',
     'folke/which-key.nvim',
     'kevinhwang91/promise-async',

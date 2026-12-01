@@ -26,15 +26,8 @@ nnoremap <leader>r :source ~/.config/nvim/base.vim<CR>
 " --- Buffer Navigation ---
 nnoremap <silent> <C-J> :bprevious <CR>
 nnoremap <silent> <C-K> :bnext <CR>
-nmap <leader>1 <Plug>AirlineSelectTab1
-nmap <leader>2 <Plug>AirlineSelectTab2
-nmap <leader>3 <Plug>AirlineSelectTab3
-nmap <leader>4 <Plug>AirlineSelectTab4
-nmap <leader>5 <Plug>AirlineSelectTab5
-nmap <leader>6 <Plug>AirlineSelectTab6
-nmap <leader>7 <Plug>AirlineSelectTab7
-nmap <leader>8 <Plug>AirlineSelectTab8
-nmap <leader>9 <Plug>AirlineSelectTab9
+" Pick a buffer: most recent first, Enter alone goes back to the previous one
+nnoremap <silent> <leader><leader> <cmd>Telescope buffers sort_mru=true ignore_current_buffer=true<CR>
 
 " --- Window/Split Navigation ---
 nnoremap <silent> <leader>k :wincmd k<CR>
