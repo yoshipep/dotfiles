@@ -14,6 +14,19 @@ augroup DetectIndent
     autocmd BufReadPost * call DetectIndentation()
 augroup END
 
+" Sessions saved before sessionoptions-=folds restore foldlevel=0; open them unfolded
+function! s:SessionUnfold() abort
+    for w in getwininfo()
+        if !gettabwinvar(w.tabnr, w.winnr, '&diff')
+            call settabwinvar(w.tabnr, w.winnr, '&foldlevel', 99)
+        endif
+    endfor
+endfunction
+augroup SessionUnfold
+    autocmd!
+    autocmd SessionLoadPost * call s:SessionUnfold()
+augroup END
+
 " Assembly filetype detection
 autocmd BufNewFile,BufRead *.s,*.S,*.asm set filetype=asm
 

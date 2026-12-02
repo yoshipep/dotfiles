@@ -18,7 +18,9 @@ set list
 set listchars=eol:⏎,tab:␉·,trail:␠,nbsp:⎵
 set noshowmode
 " Files open unfolded; the folds themselves come from nvim-ufo (lua/ufo_config.lua)
-set foldlevel=99
+set foldlevel=99 foldlevelstart=99
+" Sessions don't save folds: a restored foldlevel=0 makes ufo close everything on each update
+set sessionoptions-=folds
 
 " Indentation & Formatting
 filetype plugin indent on
