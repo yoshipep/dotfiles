@@ -41,7 +41,7 @@ The installer is a component registry — each component declares whether it nee
 - **Editor**: `neovim`, `nvim-plugins` (headless lazy.nvim restore/treesitter + a pynvim venv for the isort rplugin), `theme`, `treesitter-cli`, `cargo-tools` (eza, bat, ripgrep, git-delta, asm-lsp, stylua), `ltex` (ltex-ls-plus), `pipx-tools` (clangd, clang-format, pyright)
 - **Terminal / Desktop**: `alacritty`, `font` (0xProto Nerd Font), `sway` (Wayland desktop: WM, waybar, gtklock, mako, fuzzel + wifi picker, mate-polkit, screenshots)
 - **Dev tools**: `docker`, `libvirt` (QEMU/KVM + virt-manager), `gdb` (+ `gef-gep`), `ghidra`, `lazydocker`
-- **Network**: `network` (firewall + static IP + systemd services)
+- **Network**: `network` (firewall + static IP through NetworkManager + systemd services)
 
 On non-apt or no-sudo boxes, `syspkgs-*` are skipped; user-space components still run and assume their system deps are present (failing loudly if not).
 
@@ -90,7 +90,7 @@ net vpon/vpoff              # Connect/disconnect the VPN, and route everything p
 net vprelay                 # Pick a relay (fuzzel), set it and reconnect
 net status                  # Show current state, read back from the live ruleset
 net check                   # Validate the ruleset without loading it
-net config                  # Edit /etc/network.conf, reload Docker + firewall
+net config                  # Edit /etc/network.conf, re-apply static IP, reload Docker + firewall
 net firewall                # Edit /etc/firewall.nft, check it, optionally reload
 net vpn                     # Edit /etc/vpn.conf, optionally resync
 net start                   # Reload the ruleset (atomic; removals apply too)
@@ -189,9 +189,8 @@ Built from source in `/opt/gdb`:
 │   ├── .gitconfig               # Git (delta pager, histogram diffs)
 │   ├── firewall.sh              # nftables loader (installed to /etc/)
 │   ├── firewall.nft             # the ruleset itself (installed to /etc/)
-│   ├── network-static.sh        # Static IP script (installed to /etc/)
+│   ├── network-static.sh        # Writes network.conf into a NetworkManager static profile (installed to /etc/)
 │   ├── firewall.service         # Systemd service for firewall
-│   ├── network-static.service   # Systemd service for static IP
 │   ├── vpn-sync.rules           # udev: reconcile the egress path when a tunnel appears/goes
 │   ├── ulogd.conf               # Firewall logging config
 │   ├── libvirt/                 # VM network definitions (vmmail/vmweb/vmdev, open bridges)

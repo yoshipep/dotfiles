@@ -1,8 +1,7 @@
 [Unit]
-Description=Firewall service (iptables)
+Description=Firewall service (nftables)
 Before=network-pre.target
 Wants=network-pre.target
-Wants=systemd-networkd.service
 
 [Service]
 RemainAfterExit=yes

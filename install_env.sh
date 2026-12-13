@@ -625,26 +625,34 @@ installNetwork() {
 	echo ""
 	echo "[+] Configuring network settings..."
 
+	# nft loads the ruleset, ulogd2 logs what it drops, NetworkManager holds the static IP
+	$INSTALL nftables ulogd2 network-manager ||
+		{ echo "[!] ERROR: could not install nftables/ulogd2/network-manager"; return 1; }
+
 	if [ ! -f "$REPO_DIR/network.conf" ]; then
 		cp "$REPO_DIR/network.conf.example" "$REPO_DIR/network.conf"
 		echo "[!] Created network.conf from template"
 	fi
 
-	read -n 1 -r -s -p $'[!] REQUIRED: Configure network settings in network.conf\n    - DNS_SERVER: Your DNS server IP (Pi-hole, router, or 8.8.8.8)\n    - HOST_IP: This machine\'s static IP address\n    - GATEWAY: Your router\'s IP address\n    - NETMASK: Network mask (default: 24 for 255.255.255.0)\n    - WAN_IFACE: Leave empty for auto-detection or specify interface name\nPress enter to open the file...\n'
+	read -n 1 -r -s -p $'[!] REQUIRED: Configure network settings in network.conf\n    - DNS_SERVER: Your DNS server IP (Pi-hole, router, or 8.8.8.8)\n    - HOST_IP: This machine\'s static IP address\n    - GATEWAY: Your router\'s IP address\n    - NETMASK: Network mask (default: 24 for 255.255.255.0)\n    - LAN_NET: Network address without prefix (e.g. 192.168.1.0)\n    - WAN_IFACE: Leave empty for auto-detection or specify interface name\n    - WIFI_SSID: Only if WAN_IFACE is wifi: the network to use\nPress enter to open the file...\n'
 	/opt/neovim/bin/nvim "$REPO_DIR/network.conf"
 
 	source "$REPO_DIR/network.conf"
 
-	if [ -z "$DNS_SERVER" ] || [ -z "$HOST_IP" ] || [ -z "$GATEWAY" ]; then
-		echo "[!] ERROR: DNS_SERVER, HOST_IP, and GATEWAY are required in network.conf"
-		exit 1
+	if [ -z "$DNS_SERVER" ] || [ -z "$HOST_IP" ] || [ -z "$GATEWAY" ] || [ -z "$LAN_NET" ]; then
+		echo "[!] ERROR: DNS_SERVER, HOST_IP, GATEWAY and LAN_NET are required in network.conf"
+		return 1
+	fi
+	if [[ "$LAN_NET" == */* ]]; then
+		echo "[!] ERROR: LAN_NET must be a bare network address (e.g. 192.168.1.0); NETMASK supplies the prefix"
+		return 1
 	fi
 
 	if [ -z "$WAN_IFACE" ]; then
 		WAN_IFACE=$(ip -o link show | awk -F': ' '$2 !~ /^(lo|vm|virbr|docker|br-)/ {print $2; exit}')
 		if [ -z "$WAN_IFACE" ]; then
 			echo "[!] ERROR: Could not auto-detect network interface. Please specify WAN_IFACE in network.conf"
-			exit 1
+			return 1
 		fi
 		echo "[+] Auto-detected network interface: $WAN_IFACE"
 		# Persist it: the template ships WAN_IFACE empty and neither firewall.sh nor
@@ -660,26 +668,27 @@ installNetwork() {
 	echo "    HOST_IP: $HOST_IP"
 	echo "    GATEWAY: $GATEWAY"
 	echo "    NETMASK: $NETMASK"
+	echo "    LAN_NET: $LAN_NET"
 	echo "    WAN_IFACE: $WAN_IFACE"
+	[ -n "$WIFI_SSID" ] && echo "    WIFI_SSID: $WIFI_SSID"
 
-	sudo cp "$REPO_DIR/network.conf" /etc/network.conf
-	sudo chmod 600 /etc/network.conf
-	sudo chown root:root /etc/network.conf
+	# Config, scripts (they source the config at runtime), the ruleset firewall.sh loads, and
+	# the units. All or nothing: a half-installed firewall is worse than none.
+	if ! { sudo install -o root -g root -m 600 "$REPO_DIR/network.conf" /etc/network.conf &&
+		sudo install -o root -g root -m 700 "$REPO_DIR/dotfiles/network-static.sh" /etc/network-static.sh &&
+		sudo install -o root -g root -m 700 "$REPO_DIR/dotfiles/firewall.sh" /etc/firewall.sh &&
+		sudo install -o root -g root -m 644 "$REPO_DIR/dotfiles/firewall.nft" /etc/firewall.nft &&
+		sudo install -o root -g root -m 644 "$REPO_DIR/dotfiles/firewall.service" /etc/systemd/system/firewall.service; }; then
+		echo "[!] ERROR: could not install the network/firewall files to /etc"
+		return 1
+	fi
 
-	# Copy network and firewall scripts to /etc (they source config at runtime)
-	sudo cp "$REPO_DIR/dotfiles/network-static.sh" /etc/network-static.sh
-	sudo cp "$REPO_DIR/dotfiles/firewall.sh" /etc/firewall.sh
-	sudo chmod 700 /etc/network-static.sh
-	sudo chmod 700 /etc/firewall.sh
-	sudo chown root:root /etc/network-static.sh
-	sudo chown root:root /etc/firewall.sh
-
-	sudo cp "$REPO_DIR/dotfiles/network-static.service" /etc/systemd/system/
-	sudo cp "$REPO_DIR/dotfiles/firewall.service" /etc/systemd/system/
-	sudo chmod 644 /etc/systemd/system/network-static.service
-	sudo chmod 644 /etc/systemd/system/firewall.service
-	sudo chown root:root /etc/systemd/system/network-static.service
-	sudo chown root:root /etc/systemd/system/firewall.service
+	# Catch a bad network.conf or ruleset now, before anything depends on it loading at boot
+	if ! sudo /etc/firewall.sh check; then
+		echo "[!] ERROR: the firewall ruleset does not validate with /etc/network.conf (see above)."
+		echo "    Fix it, then re-run this component."
+		return 1
+	fi
 
 	# Process Docker configurations (copy as-is, configs loaded via env vars at runtime)
 	mkdir -p "$HOME/dockers"
@@ -694,19 +703,38 @@ installNetwork() {
 	# they're browsable by a human. Bridge names are pinned because firewall.nft matches
 	# on them by name; left alone docker invents br-<hash>, which no rule names and the
 	# host can't reach.
-	docker network inspect devnet >/dev/null 2>&1 || \
-		docker network create --opt com.docker.network.bridge.name=br-devnet devnet
-	docker network inspect hostnet >/dev/null 2>&1 || \
-		docker network create --opt com.docker.network.bridge.name=br-hostnet hostnet
+	# The docker group added by installDocker only applies from the next login, so on a
+	# fresh install this same run can't reach the socket yet: fall back to sudo.
+	local -a DOCKER=(docker)
+	docker info >/dev/null 2>&1 || DOCKER=(sudo docker)
+	local net
+	for net in devnet hostnet; do
+		"${DOCKER[@]}" network inspect "$net" >/dev/null 2>&1 && continue
+		if ! "${DOCKER[@]}" network create --opt com.docker.network.bridge.name="br-$net" "$net"; then
+			echo "[!] ERROR: could not create docker network $net (br-$net); firewall.nft relies on it"
+			return 1
+		fi
+	done
 
 	echo "[+] Network configuration applied successfully"
 
 	# Start Docker containers with network config environment variables
 	source "$REPO_DIR/network.conf"
 	export DNS_SERVER HOST_IP GATEWAY NETMASK WAN_IFACE
-	for i in $(/bin/ls "$HOME/dockers" 2>/dev/null); do
-		docker compose -f "$HOME/dockers/$i/docker-compose.yaml" up -d 2>/dev/null || \
-		docker compose -f "$HOME/dockers/$i/docker-compose.yml" up -d 2>/dev/null || true
+	# compose substitutes these into the stacks; sudo would strip them
+	local -a COMPOSE=("${DOCKER[@]}" compose)
+	[ "${DOCKER[0]}" = sudo ] &&
+		COMPOSE=(sudo --preserve-env=DNS_SERVER,HOST_IP,GATEWAY,NETMASK,WAN_IFACE docker compose)
+	local stack compose_file f
+	for stack in "$HOME/dockers/"*/; do
+		compose_file=""
+		for f in docker-compose.yaml docker-compose.yml compose.yaml compose.yml; do
+			[ -f "$stack$f" ] && { compose_file="$stack$f"; break; }
+		done
+		[ -n "$compose_file" ] || continue
+		if ! "${COMPOSE[@]}" -f "$compose_file" up -d; then
+			echo "[!] WARNING: could not start $(basename "$stack") ($compose_file)"
+		fi
 	done
 
 
@@ -778,6 +806,14 @@ EOF
 	sudo chown root:root /etc/ulogd.conf
 	sudo chmod 644 /etc/ulogd.conf
 
+	# Reconcile the firewall's egress path when a vpn tunnel device appears or goes. Inert
+	# without /etc/vpn.conf (firewall.sh then has no vpn path), so installed unconditionally.
+	if ! sudo install -o root -g root -m 644 "$REPO_DIR/dotfiles/vpn-sync.rules" /etc/udev/rules.d/90-vpn-sync.rules; then
+		echo "[!] ERROR: could not install the vpn-sync udev rule"
+		return 1
+	fi
+	sudo udevadm control --reload
+
 	# Keep USB input devices from waking the machine while it is suspended. Only
 	# on machines with a lid: a desktop has no other way back up, so muting the
 	# keyboard and mouse there would leave the power button as the only wake.
@@ -808,14 +844,38 @@ EOF
 		echo "[*] No backlight device found — skipping backlight rule (desktop)"
 	fi
 
-	# Enable services (network-static must start before firewall)
+	# Static IP: NetworkManager owns it from here on. Replaces the old network-static.service
+	# (it set the address with ip(8) at every boot, fighting whatever else ran DHCP).
+	if [ -f /etc/systemd/system/network-static.service ]; then
+		sudo systemctl disable network-static.service
+		sudo rm -f /etc/systemd/system/network-static.service
+	fi
+	# Without this NetworkManager DHCPs any wired port it has no profile for
+	sudo mkdir -p /etc/NetworkManager/conf.d
+	printf '[main]\n# Only configured profiles: no automatic DHCP "Wired connection 1"\nno-auto-default=*\n' |
+		sudo tee /etc/NetworkManager/conf.d/10-no-auto-default.conf > /dev/null
+	if ! { sudo systemctl enable NetworkManager && sudo systemctl restart NetworkManager; }; then
+		echo "[!] ERROR: NetworkManager did not start"
+		return 1
+	fi
+	if ! sudo /etc/network-static.sh apply; then
+		echo "[!] ERROR: could not apply the static IP through NetworkManager (see above)"
+		return 1
+	fi
+
+	# A firewall that fails to start stops the component: the menu then reports it as FAILED.
 	sudo systemctl daemon-reload
-	sudo systemctl enable network-static.service
-	sudo systemctl enable firewall.service
-	sudo systemctl enable ulogd2.service
-	sudo systemctl start network-static.service
-	sudo systemctl start firewall.service
-	sudo systemctl start ulogd2.service
+	if ! sudo systemctl enable firewall.service; then
+		echo "[!] ERROR: could not enable firewall.service"
+		return 1
+	fi
+	if ! sudo systemctl start firewall.service; then
+		echo "[!] ERROR: firewall.service failed to start:"
+		sudo journalctl -u firewall.service -n 20 --no-pager
+		return 1
+	fi
+	# Logging only: a failure here doesn't leave the machine unprotected
+	sudo systemctl enable --now ulogd2.service || echo "[!] WARNING: ulogd2 (firewall logging) did not start"
 
 	echo "[*] NOTE: If dual-booting with Windows, run: sudo timedatectl set-local-rtc 1"
 

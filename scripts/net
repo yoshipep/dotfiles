@@ -255,14 +255,21 @@ elif [[ "$1" == "config" ]]; then
 	echo "[+] Network configuration file updated"
 	echo ""
 
-	read -p "Apply changes now? (Docker + Firewall) [Y/n]: " apply_changes
+	read -p "Apply changes now? (static IP + Docker + Firewall) [Y/n]: " apply_changes
 	if [[ "$apply_changes" =~ ^[Nn]$ ]]; then
 		echo "[!] Changes NOT applied. Run 'net config' again or 'net start' to apply manually."
 		exit 0
 	fi
 
+	echo "[+] Applying static IP..."
+	if ! sudo /etc/network-static.sh apply; then
+		echo "[!] Static IP NOT applied (see above). Docker and firewall left as they were." >&2
+		exit 1
+	fi
+
 	if [[ -d "$HOME/dockers" ]]; then
-		source "$CONFIG_FILE"
+		# root-only (600): read it through sudo
+		source <(sudo cat "$CONFIG_FILE")
 		export DNS_SERVER HOST_IP GATEWAY NETMASK WAN_IFACE
 
 		echo "[+] Restarting Docker containers with new configuration..."

@@ -3,7 +3,7 @@
 # ============================================================================
 # This file contains your network-specific configuration that will be
 # copied to /etc/network.conf and loaded at runtime by firewall.sh,
-# network-static.sh, and Docker Compose.
+# network-static.sh (NetworkManager profile), and Docker Compose.
 #
 # INSTRUCTIONS (First time installation):
 #   1. Copy this file: cp network.conf.example network.conf
@@ -34,7 +34,16 @@ GATEWAY=
 # Example: NETMASK=24
 NETMASK=24
 
+# Your LAN's network address, WITHOUT the /prefix (NETMASK supplies it)
+# Example: LAN_NET=192.168.1.0
+LAN_NET=
+
 # Network interface (leave empty for auto-detection)
 # Run 'ip link' to see interfaces. Only set if auto-detection fails.
 # Example: WAN_IFACE=eth0
 WAN_IFACE=
+
+# Only when WAN_IFACE is a wifi interface: the network (SSID) to put the static IP on.
+# Its password is asked for once and kept by NetworkManager, not here.
+# Example: WIFI_SSID=HomeNet
+WIFI_SSID=
