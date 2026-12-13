@@ -578,6 +578,21 @@ installSway() {
 	# it where the session PATH always looks so the terminal keybind works.
 	[ -x "$HOME/.cargo/bin/alacritty" ] && sudo ln -sf "$HOME/.cargo/bin/alacritty" /usr/local/bin/alacritty
 
+	# waybar's clock module sets "locale": "en_GB.UTF-8" (dd/mm dates, Monday-first
+	# calendar). If that locale isn't generated waybar silently drops the whole clock.
+	# A no-desktop Debian install only generates the installer's locale (en_US).
+	# Debian's locale-gen ignores arguments and reads /etc/locale.gen; Ubuntu's takes one.
+	if ! locale -a 2>/dev/null | grep -qix 'en_GB\.utf-\?8'; then
+		echo "[!] Generating en_GB.UTF-8 locale for the waybar clock..."
+		$INSTALL locales
+		if grep -q '^# *en_GB\.UTF-8 UTF-8' /etc/locale.gen 2>/dev/null; then
+			sudo sed -i 's/^# *\(en_GB\.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+			sudo locale-gen
+		else
+			sudo locale-gen en_GB.UTF-8
+		fi
+	fi
+
 	# scripts/lock.sh styles the lock via gtklock's config.ini + style.css, which
 	# needs gtklock >= 4.0.0. Ubuntu < 25.04 ships 2.1.0; warn (don't fail) so the
 	# desktop still installs and locks, just unstyled, until built from source.
