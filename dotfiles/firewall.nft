@@ -66,7 +66,7 @@ table inet fw {
     # every grant; the only direction it can drift is closed.
     #
     # Kept separate from @mail_ports rather than adding 80/443 there: a role set states
-    # what that role is PERMANENTLY allowed (fw-test.sh asserts 443 is never in the mail
+    # what that role is PERMANENTLY allowed (443 must never be in the mail
     # one). Elements carry `flags timeout` so a forgotten grant self-revokes; `net
     # vupdate <n>` sets the duration, `net vupdate <n> off` cuts it early. The set-level
     # `timeout 30m` is only a fallback for an element added by hand -- tooling always

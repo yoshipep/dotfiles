@@ -115,8 +115,6 @@ net flush                   # Reduce to deny-all (closed, not open); net start t
 - Boot fails closed: a deny-all ruleset is installed before the real one is read
 - Logs via NFLOG to `/var/log/ulog/firewall.log`, one rate-limited prefix per drop reason; multicast/broadcast is dropped silently so LAN chatter doesn't fill it
 
-`./fw-test.sh` verifies the whole model — structural checks against the live ruleset plus behavioural probes through real containers and namespaces standing in for VMs. `./fw-deploy.sh` installs with validate-and-rollback; `./fw-restore.sh` is the way back.
-
 ### Docker Networking
 
 Every container falls into one of three categories, and the category **is** the network it joins. Nothing else declares it.
@@ -180,9 +178,6 @@ Built from source in `/opt/gdb`:
 .
 ├── install_env.sh               # Main installer (à-la-carte component registry)
 ├── network.conf.example         # Network config template
-├── fw-deploy.sh                 # Install the ruleset to /etc (validate, load, rollback on failure)
-├── fw-restore.sh                # Roll back to the pre-deploy backup
-├── fw-test.sh                   # Firewall verification harness (structural + behavioural)
 ├── dotfiles/
 │   ├── .zshrc                   # Zsh (oh-my-zsh, aliases, fzf; lazy virtualenvwrapper; ASCII on the Linux console; degrades without tools)
 │   ├── .zshenv                  # Env vars (PATH deduplicated, MAKEFLAGS from the CPU affinity mask, EDITOR, Wayland)
