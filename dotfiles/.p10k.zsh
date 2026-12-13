@@ -1717,16 +1717,20 @@
     # internet) from the files they read. Skipped inside tmux, whose bar has them
     # (scripts/tmux_bar.sh). Colours as in waybar: internet open = red, closed =
     # green; vpn up = green, switch on without a tunnel = yellow (no orange).
-    function _fw_flag() {  # label file
-      local v; [[ -r $2 ]] && v=$(<$2); v=${v//[[:space:]]/}
+    function _fw_flag() {  # label state-key (host|docker) from /run/firewall.state
+      local l v
+      if [[ -r /run/firewall.state ]]; then
+        for l in ${(f)"$(</run/firewall.state)"}; do [[ $l == $2=* ]] && v=${l#$2=}; done
+      fi
+      v=${v//[[:space:]]/}
       case $v in
         1) p10k segment -f red -t "$1:on" ;;
         0) p10k segment -f green -t "$1:off" ;;
         *) p10k segment -f yellow -t "$1:?" ;;
       esac
     }
-    function prompt_fw_host()   { _fw_flag net /etc/.fw_host_status }
-    function prompt_fw_docker() { _fw_flag dock /etc/.fw_docker_status }
+    function prompt_fw_host()   { _fw_flag net host }
+    function prompt_fw_docker() { _fw_flag dock docker }
     function prompt_fw_vpn() {
       [[ -r /etc/vpn.conf ]] || return  # no vpn on this machine
       local l vpn=0 tun=0

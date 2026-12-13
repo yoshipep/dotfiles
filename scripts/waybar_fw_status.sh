@@ -2,7 +2,8 @@
 # Waybar firewall host status
 # Returns JSON: {"text": "icon", "class": "on|off|unknown", "tooltip": "..."}
 
-h=$(cat /etc/.fw_host_status 2>/dev/null | tr -d '[:space:]')
+# Written by firewall.sh (`write_state`); world-readable, so no privileges needed
+h=$(sed -n 's/^host=//p' /run/firewall.state 2>/dev/null | tr -d '[:space:]')
 
 case "$h" in
     1) icon="󰀂" ; class="off" ; tooltip="Host internet: ON"  ;;

@@ -17,9 +17,9 @@ console=0; [ "${2:-}" = linux ] && console=1
 
 sep='#[fg=#504945]│'
 
-fw_glyph() {
+fw_glyph() {  # state key (host|docker), console label
     local v
-    v=$(tr -d '[:space:]' 2>/dev/null < "$1")
+    v=$(sed -n "s/^$1=//p" /run/firewall.state 2>/dev/null | tr -d '[:space:]')
     if [ "$console" = 1 ]; then
         case "$v" in
             1) printf '#[fg=#fb4934]%s:on' "$2" ;;
@@ -57,7 +57,7 @@ case "$side" in
     right)
         vpn=$(vpn_glyph)
         printf '%s %s%s %s %s #[fg=#ebdbb2]%s' \
-            "$sep" "${vpn:+$vpn }" "$(fw_glyph /etc/.fw_host_status net)" "$(fw_glyph /etc/.fw_docker_status dock)" \
+            "$sep" "${vpn:+$vpn }" "$(fw_glyph host net)" "$(fw_glyph docker dock)" \
             "$sep" "$(date +%H:%M)"
         ;;
 esac

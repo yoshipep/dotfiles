@@ -2,7 +2,8 @@
 # Waybar firewall docker status
 # Returns JSON: {"text": "icon", "class": "on|off|unknown", "tooltip": "..."}
 
-d=$(cat /etc/.fw_docker_status 2>/dev/null | tr -d '[:space:]')
+# Written by firewall.sh (`write_state`); world-readable, so no privileges needed
+d=$(sed -n 's/^docker=//p' /run/firewall.state 2>/dev/null | tr -d '[:space:]')
 
 case "$d" in
     1) icon="󰀂" ; class="off" ; tooltip="Docker internet: ON"  ;;
