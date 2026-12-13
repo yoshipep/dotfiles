@@ -400,10 +400,6 @@ installGdb() {
 installGefGep() {
 	echo "[!] Installing GEF + GEP..."
 	cd "$HOME"
-	sudo cpan Unicode::GCString
-	sudo cpan App::cpanminus
-	sudo cpan YAML::Tiny
-	sudo perl -MCPAN -e 'install "File::HomeDir"'
 	# Fetch the latest GEF into a stable, version-less filename that ~/.gdbinit sources
 	# (see dotfiles/.gdbinit). We avoid the blah.cat installer because it writes a
 	# version-stamped filename (~/.gef-<tag>.py) and a matching source line into ~/.gdbinit
@@ -537,12 +533,11 @@ installConfigDeploy() {
 	cp "$REPO_DIR/dotfiles/.config/rustfmt/rustfmt.toml" "$HOME/.config/rustfmt/"
 	cp "$REPO_DIR/dotfiles/.config/latexindent/latexindent.yaml" "$HOME/.config/latexindent/"
 	cp -r "$REPO_DIR/dotfiles/.ssh" "$HOME/" 2>/dev/null || echo "SSH config skipped"
-	mkdir -p "$HOME/.claude/agents/voltagent"
+	mkdir -p "$HOME/.claude/agents"
 	cp "$REPO_DIR/dotfiles/.claude/statusline.sh" "$HOME/.claude/"
 	cp "$REPO_DIR/dotfiles/.claude/settings.json" "$HOME/.claude/"
 	cp "$REPO_DIR/dotfiles/.claude/programming.md" "$HOME/.claude/"
 	cp "$REPO_DIR/dotfiles/.claude/agents/"*.md "$HOME/.claude/agents/"
-	cp "$REPO_DIR/dotfiles/.claude/agents/voltagent/"*.md "$HOME/.claude/agents/voltagent/"
 	cp -r "$REPO_DIR/dotfiles/.config/alacritty" "$HOME/.config/"
 	cp "$REPO_DIR/dotfiles/.tmux.conf" "$HOME/.tmux.conf"
 	setupAlacritty
