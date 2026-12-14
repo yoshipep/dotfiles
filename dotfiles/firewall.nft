@@ -176,6 +176,11 @@ table inet fw {
         iifname "vm*" icmp type echo-request accept     # vms may ping the host
         ip saddr $LAN icmp type echo-request accept     # lan may ping the host
         iifname $WAN udp sport 67 udp dport 68 accept   # dhcp offer/ack; keep above the drop below
+        # The one service the host offers: lan file transfer on 9090 (scripts/opensocat).
+        # Ungated, like ssh out: moving files between your own machines isn't what `net off`
+        # is for. Pinned to wan + lan subnet + one tcp port; containers and vms arrive on
+        # their own bridges, never $WAN, so this grants them nothing.
+        iifname $WAN ip saddr $LAN tcp dport 9090 ct state new accept
         ip daddr { 224.0.0.0/4, 255.255.255.255 } drop  # mdns/ssdp noise, dropped unlogged
         jump log_inbound                                # anything else: log, then drop
     }
@@ -224,9 +229,10 @@ table inet fw {
         # lease, a second nic), and host-to-lan ssh died with no rule left to explain why.
         oifname @host_lan ip daddr $LAN ct state new accept   # the lan, while `net on`
 
-        # ssh to the lan, ungated -- the ONE service that survives `net off`. Deliberate,
-        # not an oversight: `net off` usually means "stop talking to the internet", not
-        # "cut every wire", and the session you typed it from is often ssh into a lan box.
+        # ssh to the lan, ungated -- with lan :9090 below, the only services that survive
+        # `net off`. Deliberate, not an oversight: `net off` usually means "stop talking to
+        # the internet", not "cut every wire", and the session you typed it from is often
+        # ssh into a lan box.
         # Reaching a machine you physically own, over a protocol that authenticates before
         # doing anything, isn't the exposure `net off` exists to close.
         #
@@ -234,10 +240,15 @@ table inet fw {
         # above), $LAN (your own subnet only -- grants no route off it), tcp dport 22 (one
         # port). Widening any one turns a stated exception back into the hole it replaced.
         #
-        # Still doesn't open the host to inbound ssh: input stays policy-drop with no
-        # service accepts, and this rule is output -- it permits sessions this host opens,
-        # nothing anyone opens toward it.
-        oifname $WAN ip daddr $LAN tcp dport 22 ct state new accept   # ssh out, `net off` or not
+        # Still doesn't open the host to inbound ssh: input stays policy-drop with only
+        # the lan :9090 accept, and this rule is output -- it permits sessions this host
+        # opens, nothing anyone opens toward it.
+        oifname $WAN ip daddr $LAN tcp dport 22 ct state new accept
+
+        # File transfer to another lan machine's :9090 (the input rule's other half), on the
+        # same terms as ssh above. 9090 anywhere off the lan still needs `net on`, via the
+        # @host_egress rule below like any other port.
+        oifname $WAN ip daddr $LAN tcp dport 9090 ct state new accept
 
         # Outer tunnel packets and the client's readiness probe, both above the toggle on
         # purpose -- they must survive `net off`, or the tunnel drops at rekey (endpoints)
