@@ -556,12 +556,13 @@ installSway() {
 	echo "[!] Installing Sway desktop..."
 	# grim: flameshot captures via xdg-desktop-portal-wlr, which shells out to grim.
 	# Do NOT drop it — without grim the portal fails with "unable to capture screen".
+	# xwayland: the sway config has `xwayland force`; X11-only apps fail without it.
 	# jq: scripts/vm-shutdown.sh reads the focused window's PID out of `swaymsg -t get_tree`.
 	# brightnessctl: drives the backlight keys; dotfiles/backlight.rules grants it write access.
 	# libglib2.0-bin + dconf-gsettings-backend: the sway config sets dark mode with
 	# gsettings; without the dconf backend `gsettings set` silently stores nothing.
 	# qt{5,6}-gtk-platformtheme: QT_QPA_PLATFORMTHEME=gtk3 makes Qt apps follow it too.
-	$INSTALL sway swaybg swayidle gtklock fuzzel gammastep flameshot grim imagemagick \
+	$INSTALL sway xwayland swaybg swayidle gtklock fuzzel gammastep flameshot grim imagemagick \
 		mako-notifier mate-polkit jq brightnessctl \
 		libglib2.0-bin dconf-gsettings-backend \
 		qt5-gtk-platformtheme qt6-gtk-platformtheme \

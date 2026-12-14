@@ -1,9 +1,11 @@
 # sway config — ported from i3
 
 xwayland force
-exec systemctl --user import-environment DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP && \
+# XDG_CURRENT_DESKTOP=sway: greetd and a bare tty leave it unset, and
+# xdg-desktop-portal needs it to pick sway-portals.conf (screenshots, dark mode).
+# Same command so the portals restart only after the env is updated.
+exec dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP=sway && \
      systemctl --user restart xdg-desktop-portal-wlr.service xdg-desktop-portal.service
-exec dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP
 
 # Windows key
 set $mod Mod4
