@@ -106,8 +106,8 @@ net flush                   # Reduce to deny-all (closed, not open); net start t
 - nftables, in our own `table inet fw` (+ `table ip fwnat`) — Docker keeps its own tables and can't reorder ours
 - `policy drop` on input, output and forward. IPv6 is denied outright in every hook, not left to grub
 - Reloads are atomic, so editing a rule out of `/etc/firewall.nft` actually retracts it
-- **The host is a server to nobody.** No service accepts at all — only ping, from the LAN and VMs. Containers can't reach the host, not even to ping their own gateway
-- **SSH *out* to the LAN always works**, `net on` or `net off` — the one exception to "`net off` closes the LAN too", so cutting the internet never kills the SSH session you typed the command from
+- **The host is a server to almost nobody.** One service accept: TCP 9090 from the LAN, for file transfer between your machines (`scripts/opensocat` listens there). Otherwise only ping, from the LAN and VMs. Containers can't reach the host, not even to ping their own gateway
+- **SSH *out* to the LAN always works**, `net on` or `net off`, so cutting the internet never kills the SSH session you typed the command from. LAN file transfer on TCP 9090 (in and out) is the only other exception to "`net off` closes the LAN too"; 9090 to anything outside the LAN still needs `net on`
 - VM isolation: three libvirt bridges (`vmmail`, `vmweb`, `vmdev`), each with its own role ports; cross-bridge and LAN traffic is dropped (DNS excepted)
 - Containers cannot reach the vm bridges, in either toggle state
 - `net don` grants the internet, never the LAN — DNS is the one exception, resolved through a LAN machine
