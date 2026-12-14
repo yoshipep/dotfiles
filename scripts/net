@@ -268,22 +268,18 @@ elif [[ "$1" == "config" ]]; then
 	fi
 
 	if [[ -d "$HOME/dockers" ]]; then
-		# root-only (600): read it through sudo
-		source <(sudo cat "$CONFIG_FILE")
-		export DNS_SERVER HOST_IP GATEWAY NETMASK WAN_IFACE
+		# Refresh each stack's .env; it lists the stacks that use network.conf
+		if ! stacks=$("$HOME/scripts/compose-env.sh" "$HOME/dockers"); then
+			echo "[!] Compose .env files NOT updated (see above). Docker and firewall left as they were." >&2
+			exit 1
+		fi
 
 		echo "[+] Restarting Docker containers with new configuration..."
-		for docker_dir in "$HOME/dockers/"*/; do
-			docker_name=$(basename "$docker_dir")
-
-			compose_file=""
-			[[ -f "$docker_dir/docker-compose.yml"  ]] && compose_file="$docker_dir/docker-compose.yml"
-			[[ -f "$docker_dir/docker-compose.yaml" ]] && compose_file="$docker_dir/docker-compose.yaml"
+		mapfile -t stacks <<< "$stacks"
+		for compose_file in "${stacks[@]}"; do
 			[[ -n "$compose_file" ]] || continue
-
-			# Skip stacks that don't consume network.conf, and stopped ones (a
-			# restart would start them).
-			grep -qE '\$\{?(DNS_SERVER|HOST_IP|GATEWAY|WAN_IFACE|NETMASK)\}?' "$compose_file" || continue
+			docker_name=$(basename "$(dirname "$compose_file")")
+			# Stopped ones stay stopped (a restart would start them)
 			if [[ -z "$(docker compose -f "$compose_file" ps --status running -q 2>/dev/null)" ]]; then
 				echo "    Skipping $docker_name (not running)"
 				continue

@@ -707,6 +707,9 @@ installNetwork() {
 		mkdir -p "$HOME/dockers/$docker_name"
 		cp -r "$docker_dir"* "$HOME/dockers/$docker_name/"
 	done
+	# Each stack's .env, so compose (here and by hand) gets network.conf's values
+	bash "$REPO_DIR/scripts/compose-env.sh" "$HOME/dockers" "$REPO_DIR/network.conf" >/dev/null ||
+		{ echo "[!] ERROR: could not write the compose .env files"; return 1; }
 
 	# Shared class-networks, created before any compose stack needs them -- external to
 	# every project so they outlive a single `compose down`, and host-reachable so
@@ -728,13 +731,7 @@ installNetwork() {
 
 	echo "[+] Network configuration applied successfully"
 
-	# Start Docker containers with network config environment variables
-	source "$REPO_DIR/network.conf"
-	export DNS_SERVER HOST_IP GATEWAY NETMASK WAN_IFACE
-	# compose substitutes these into the stacks; sudo would strip them
-	local -a COMPOSE=("${DOCKER[@]}" compose)
-	[ "${DOCKER[0]}" = sudo ] &&
-		COMPOSE=(sudo --preserve-env=DNS_SERVER,HOST_IP,GATEWAY,NETMASK,WAN_IFACE docker compose)
+	# Start the stacks (network.conf's values come from each one's .env, written above)
 	local stack compose_file f
 	for stack in "$HOME/dockers/"*/; do
 		compose_file=""
@@ -742,7 +739,7 @@ installNetwork() {
 			[ -f "$stack$f" ] && { compose_file="$stack$f"; break; }
 		done
 		[ -n "$compose_file" ] || continue
-		if ! "${COMPOSE[@]}" -f "$compose_file" up -d; then
+		if ! "${DOCKER[@]}" compose -f "$compose_file" up -d; then
 			echo "[!] WARNING: could not start $(basename "$stack") ($compose_file)"
 		fi
 	done

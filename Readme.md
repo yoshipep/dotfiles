@@ -77,7 +77,7 @@ Wayland desktop ported from i3, themed gruvbox throughout:
 
 ## Network Control (`network` component)
 
-All network settings load at runtime from `/etc/network.conf` — never hardcoded. Edit with `net config` to apply changes everywhere at once.
+All network settings load at runtime from `/etc/network.conf` — never hardcoded. Edit with `net config` to apply changes everywhere at once. Compose stacks that use these values (`${DNS_SERVER}`, `${HOST_IP}`, ...) get them from a `.env` in their `~/dockers/<stack>/` directory, written by `scripts/compose-env.sh` at install and on every `net config`, so a hand-run `docker compose` works too.
 
 ### Commands
 
@@ -208,6 +208,7 @@ Built from source in `/opt/gdb`:
 │       └── environment.d/       # Session PATH (user bins for GUI-launched apps)
 ├── scripts/                     # Utility scripts (copied to ~/scripts/)
 │   ├── net                      # Firewall control wrapper
+│   ├── compose-env.sh           # Write network.conf's values into each compose stack's .env
 │   ├── lock.sh                  # gtklock lock screen (blurred wallpaper)
 │   ├── idle.sh                  # swayidle: lock then blank the display
 │   ├── wifi-menu.sh             # fuzzel wifi picker (nmcli connect)
