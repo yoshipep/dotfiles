@@ -21,7 +21,16 @@ RUN apt-get update && apt-get install -y \
     tzdata \
     vim \
     build-essential \
+    sox \
+    libsox-fmt-pulse \
+    alsa-utils \
+    libasound2-plugins \
+    pulseaudio-utils \
     && rm -rf /var/lib/apt/lists/*
+
+# Voice (/voice): Claude Code records via its native module, then arecord, then
+# SoX rec. Send ALSA to the host's PipeWire socket (mounted by the compose file).
+RUN printf 'pcm.!default { type pulse }\nctl.!default { type pulse }\n' > /etc/asound.conf
 
 # Node.js from the official tarball (Ubuntu 24.04 ships Node 18, Playwright needs 20+)
 ARG NODE_VERSION=24.11.0

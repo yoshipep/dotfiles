@@ -18,8 +18,17 @@ services:
       - ~/.claude/statusline.sh:/home/claude/.claude/statusline.sh
       - ~/.claude/settings.json:/home/claude/.claude/settings.json
       - ./global-CLAUDE.md:/home/claude/.claude/CLAUDE.md:ro
+      # Host PipeWire (PulseAudio protocol) socket for /voice. Same UID inside, no cookie.
+      # create_host_path false: if the socket is missing (no sway session yet), fail to
+      # start instead of leaving a root-owned directory where PipeWire wants its socket.
+      - type: bind
+        source: ${XDG_RUNTIME_DIR:-/run/user/1000}/pulse/native
+        target: /run/pulse/native
+        bind:
+          create_host_path: false
     environment:
       - CLAUDE_CONFIG_DIR=/home/claude/.claude
+      - PULSE_SERVER=unix:/run/pulse/native
       - TZ=Europe/Madrid
       - COLORTERM=truecolor
     stdin_open: true
