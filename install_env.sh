@@ -275,6 +275,11 @@ installLibvirt() {
 	sudo virsh net-autostart default --disable 2>/dev/null || true
 	sudo virsh net-undefine default 2>/dev/null || true
 
+	# libvirt writes each network's guest MAC list to <name>.macs in this dir even with
+	# dns/dhcp off, and does not create it itself: without it virt-install fails with
+	# "Failed to create file '/var/lib/libvirt/dnsmasq/<net>.macs.new'".
+	sudo install -d -m 0755 /var/lib/libvirt/dnsmasq
+
 	# Define and autostart the three isolated VM networks (vmmail/vmweb/vmdev).
 	for xml in "$REPO_DIR"/dotfiles/libvirt/*.xml; do
 		netname=$(sed -n 's:.*<name>\(.*\)</name>.*:\1:p' "$xml")
