@@ -475,6 +475,9 @@ write_state() {
             set_has vm_egress "$i" && echo "${i}=1" || echo "${i}=0"
             set_has vm_update "$i" && echo "${i}_update=1" || echo "${i}_update=0"
         done
+        # The one interface egress is pinned to. `path` below can't stand in for it: it
+        # names the tunnel while one is up. wifi-menu.sh reads this (network.conf is 600).
+        echo "wan=${WAN_IFACE}"
         # Which way traffic is currently leaving, for the bar.
         if i=$(vpn_live_iface) && [[ -n "$i" ]]; then
             echo "path=${i}"; echo "tunnelled=1"
