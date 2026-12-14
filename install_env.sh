@@ -883,6 +883,10 @@ EOF
 	fi
 	# Logging only: a failure here doesn't leave the machine unprotected
 	sudo systemctl enable --now ulogd2.service || echo "[!] WARNING: ulogd2 (firewall logging) did not start"
+	# Debian's ulogd2 writes /var/log/ulog/ as ulog:adm 640. Ubuntu puts the first user in
+	# adm; Debian doesn't, so without this firewall.log is unreadable without sudo.
+	# Takes effect at next login.
+	sudo usermod -aG adm "$USER" || echo "[!] WARNING: could not add $USER to adm (firewall.log needs sudo)"
 
 	echo "[*] NOTE: If dual-booting with Windows, run: sudo timedatectl set-local-rtc 1"
 
