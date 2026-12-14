@@ -25,6 +25,11 @@ input type:keyboard {
     xkb_numlock enabled
 }
 
+# Dark mode: color-scheme drives portal-aware apps (Firefox, Chromium, Electron,
+# libadwaita) via xdg-desktop-portal-gtk; gtk-theme covers plain GTK3 apps.
+exec_always gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
+exec_always gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark'
+
 # Idle lock
 exec_always ~/scripts/idle.sh
 
@@ -36,6 +41,9 @@ floating_modifier $mod normal
 
 # Terminal
 bindsym Ctrl+$alt+t exec alacritty
+
+# Browser (Debian ships firefox-esr, Ubuntu firefox)
+bindsym Ctrl+$alt+f exec sh -c 'command -v firefox >/dev/null && exec firefox || exec firefox-esr'
 
 
 # Kill focused window

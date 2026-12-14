@@ -70,7 +70,8 @@ Wayland desktop ported from i3, themed gruvbox throughout:
 - **mako** notifications (per-urgency color/opacity, 5 s auto-close), **mate-polkit** auth agent, **gammastep** color temperature — all autostarted.
 - **flameshot** screenshots via `xdg-desktop-portal-wlr` (which shells out to `grim`) — `$mod+x` region, `Print` fullscreen → `~/Pictures` + clipboard
 - **VMs** — `Ctrl+Alt+v` picks a libvirt domain in fuzzel and opens it fullscreen in virt-viewer (`scripts/vm-menu.sh`). `Ctrl+Alt+Del` shuts down the VM in the focused window, `Ctrl+Alt+Shift+Del` forces it off (`scripts/vm-shutdown.sh`). Both binds are `--inhibited` so they still reach sway through virt-viewer's fullscreen keyboard grab — which also means the guest never receives `Ctrl+Alt+Del` itself (use virt-viewer's *Send key* menu). **Each guest needs `qemu-guest-agent` installed**; without it the shutdown falls back to the ACPI power button, which a guest with no `acpid` and no logind session ignores silently.
-- terminal: **alacritty** (`Ctrl+Alt+t`)
+- terminal: **alacritty** (`Ctrl+Alt+t`); browser: **firefox** (`Ctrl+Alt+f`, falls back to `firefox-esr`; not installed by the repo)
+- **dark mode** without a desktop environment — the sway config sets gsettings `color-scheme` to `prefer-dark` (read through `xdg-desktop-portal-gtk` by Firefox, Chromium, Electron and libadwaita apps) and `gtk-theme` to `Adwaita-dark` (GTK3); `~/.config/gtk-{3,4}.0/settings.ini` prefer the dark variant for apps that skip gsettings. Qt 5 and Qt 6 apps follow the GTK theme through `qt5-gtk-platformtheme` / `qt6-gtk-platformtheme` (`QT_QPA_PLATFORMTHEME=gtk3`, set in `.zshenv` and `environment.d/20-qt.conf`).
 - **wallpaper**: `swaybg` paints `~/wallpaper.{jpg,jpeg,png}` on the first frame (falls back to a solid color)
 
 ---
@@ -180,7 +181,7 @@ Built from source in `/opt/gdb`:
 ├── network.conf.example         # Network config template
 ├── dotfiles/
 │   ├── .zshrc                   # Zsh (oh-my-zsh, aliases, fzf; lazy virtualenvwrapper; ASCII on the Linux console; degrades without tools)
-│   ├── .zshenv                  # Env vars (PATH deduplicated, MAKEFLAGS from the CPU affinity mask, EDITOR, Wayland)
+│   ├── .zshenv                  # Env vars (PATH deduplicated, MAKEFLAGS from the CPU affinity mask, EDITOR, Wayland, Qt theme)
 │   ├── .p10k.zsh                # Powerlevel10k prompt (flat ASCII + vpn/net/dock on the Linux console; also inside tmux)
 │   ├── .tmux.conf               # Tmux (status bar collapses for desktop clients when waybar is present)
 │   ├── .gdbinit                 # GDB settings + custom commands
@@ -205,7 +206,8 @@ Built from source in `/opt/gdb`:
 │       ├── mako/                # Notification daemon (gruvbox, per-urgency)
 │       ├── fuzzel/              # Launcher + wifi picker theme (gruvbox)
 │       ├── xdg-desktop-portal/  # Portal backends for Sway (screenshot/screencast)
-│       └── environment.d/       # Session PATH (user bins for GUI-launched apps)
+│       ├── gtk-3.0/, gtk-4.0/   # settings.ini: prefer dark theme
+│       └── environment.d/       # Session PATH (user bins for GUI-launched apps), Qt theme
 ├── scripts/                     # Utility scripts (copied to ~/scripts/)
 │   ├── net                      # Firewall control wrapper
 │   ├── compose-env.sh           # Write network.conf's values into each compose stack's .env

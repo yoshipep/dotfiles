@@ -3,6 +3,10 @@ export LANG=en_US.UTF-8
 # Safe on all WMs/DEs — fixes Java AWT on tiling WMs
 export _JAVA_AWT_WM_NONREPARENTING=1
 
+# Qt follows the GTK theme (dark under sway) via qt{5,6}-gtk-platformtheme; harmless
+# without the plugin. Also in environment.d for sessions that skip zsh.
+export QT_QPA_PLATFORMTHEME=gtk3
+
 # Wayland-only vars — only set when the session type is actually Wayland
 if [ "$XDG_SESSION_TYPE" = "wayland" ]; then
     export SDL_VIDEODRIVER=wayland

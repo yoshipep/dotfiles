@@ -558,8 +558,13 @@ installSway() {
 	# Do NOT drop it — without grim the portal fails with "unable to capture screen".
 	# jq: scripts/vm-shutdown.sh reads the focused window's PID out of `swaymsg -t get_tree`.
 	# brightnessctl: drives the backlight keys; dotfiles/backlight.rules grants it write access.
+	# libglib2.0-bin + dconf-gsettings-backend: the sway config sets dark mode with
+	# gsettings; without the dconf backend `gsettings set` silently stores nothing.
+	# qt{5,6}-gtk-platformtheme: QT_QPA_PLATFORMTHEME=gtk3 makes Qt apps follow it too.
 	$INSTALL sway swaybg swayidle gtklock fuzzel gammastep flameshot grim imagemagick \
 		mako-notifier mate-polkit jq brightnessctl \
+		libglib2.0-bin dconf-gsettings-backend \
+		qt5-gtk-platformtheme qt6-gtk-platformtheme \
 		udiskie ntfs-3g exfatprogs \
 		waybar xdg-desktop-portal-wlr xdg-desktop-portal-gtk \
 		pipewire pipewire-pulse wireplumber
@@ -572,6 +577,8 @@ installSway() {
 	cp -r "$REPO_DIR/dotfiles/.config/gammastep" "$HOME/.config/"
 	cp -r "$REPO_DIR/dotfiles/.config/xdg-desktop-portal" "$HOME/.config/"
 	cp -r "$REPO_DIR/dotfiles/.config/environment.d" "$HOME/.config/"
+	cp -r "$REPO_DIR/dotfiles/.config/gtk-3.0" "$HOME/.config/"
+	cp -r "$REPO_DIR/dotfiles/.config/gtk-4.0" "$HOME/.config/"
 	# alacritty is cargo-installed (~/.cargo/bin), which a display-manager-launched
 	# Sway session does NOT put on PATH (environment.d isn't honored for the bare
 	# sway.desktop session), so `exec alacritty` in the config can't find it. Symlink
