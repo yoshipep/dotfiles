@@ -527,7 +527,7 @@ installConfigDeploy() {
 	mkdir -p "$HOME/.config"
 	cp -r "$REPO_DIR/dotfiles/.config/nvim" "$HOME/.config/"
 
-	# Shell / git / editor / claude / alacritty dotfiles
+	# Shell / git / editor / claude statusline / alacritty dotfiles
 	cd "$HOME"
 	cp "$REPO_DIR/dotfiles/.zshenv" "$HOME/"
 	cp "$REPO_DIR/dotfiles/.zshrc" "$HOME/"
@@ -537,12 +537,10 @@ installConfigDeploy() {
 	mkdir -p "$HOME/.config/rustfmt" "$HOME/.config/latexindent"
 	cp "$REPO_DIR/dotfiles/.config/rustfmt/rustfmt.toml" "$HOME/.config/rustfmt/"
 	cp "$REPO_DIR/dotfiles/.config/latexindent/latexindent.yaml" "$HOME/.config/latexindent/"
-	cp -r "$REPO_DIR/dotfiles/.ssh" "$HOME/" 2>/dev/null || echo "SSH config skipped"
-	mkdir -p "$HOME/.claude/agents"
+	# Only the statusline: settings.json and the rest are personal-config, so a
+	# work box keeps its own Claude settings and just gains the script to point at.
+	mkdir -p "$HOME/.claude"
 	cp "$REPO_DIR/dotfiles/.claude/statusline.sh" "$HOME/.claude/"
-	cp "$REPO_DIR/dotfiles/.claude/settings.json" "$HOME/.claude/"
-	cp "$REPO_DIR/dotfiles/.claude/programming.md" "$HOME/.claude/"
-	cp "$REPO_DIR/dotfiles/.claude/agents/"*.md "$HOME/.claude/agents/"
 	cp -r "$REPO_DIR/dotfiles/.config/alacritty" "$HOME/.config/"
 	cp "$REPO_DIR/dotfiles/.tmux.conf" "$HOME/.tmux.conf"
 	setupAlacritty
@@ -554,6 +552,19 @@ installConfigDeploy() {
 		cp -r "$REPO_DIR/scripts/"* "$HOME/scripts/"
 		chmod +x "$HOME/scripts/"*
 	fi
+}
+
+# Personal machines only, never dev-core: these overwrite whatever a work box has.
+# .ssh/config names the home rpi and the key for the personal GitHub account;
+# the Claude files are this setup's settings, permissions and agents.
+installPersonalConfig() {
+	echo "[!] Deploying personal configuration (SSH hosts, Claude settings)"
+	install -d -m 700 "$HOME/.ssh"
+	install -m 600 "$REPO_DIR/dotfiles/.ssh/config" "$HOME/.ssh/config"
+	mkdir -p "$HOME/.claude/agents"
+	cp "$REPO_DIR/dotfiles/.claude/settings.json" "$HOME/.claude/"
+	cp "$REPO_DIR/dotfiles/.claude/programming.md" "$HOME/.claude/"
+	cp "$REPO_DIR/dotfiles/.claude/agents/"*.md "$HOME/.claude/agents/"
 }
 
 # Sway/Wayland desktop: WM + bar + launcher + screenshot + portals + audio. Root, apt.
@@ -945,6 +956,7 @@ checkNvimPlugins() {
 }
 
 reg config       installConfigDeploy  n ""                           "Deploy all dotfiles (the floor)"
+reg personal-config installPersonalConfig n ""                       "SSH hosts + Claude settings/agents (personal machines only)"
 reg syspkgs-core installSyspkgsCore    y ""                           "apt: core system packages"
 reg syspkgs-full installSyspkgsFull    y ""                           "apt: full extras (texlive, gdb deps, java)"
 reg rust         installRust           n ""                           "Rust/Cargo (rustup)"
@@ -973,9 +985,9 @@ reg sway         installSway           y "syspkgs-core config font alacritty plu
 reg removesnap   removeSnap            y ""                           "Remove snap (Ubuntu)"
 
 # Canonical execution order (mirrors the original FULL pipeline).
-CANON_ORDER=(removesnap syspkgs-core syspkgs-full pipx-tools go rust treesitter-cli cargo-tools ltex alacritty node libvirt docker shell neovim ghidra lazydocker gdb gef-gep font plugins theme config nvim-plugins sway network)
+CANON_ORDER=(removesnap syspkgs-core syspkgs-full pipx-tools go rust treesitter-cli cargo-tools ltex alacritty node libvirt docker shell neovim ghidra lazydocker gdb gef-gep font plugins theme config personal-config nvim-plugins sway network)
 
-PRESET_PERSONAL="removesnap syspkgs-core syspkgs-full pipx-tools go rust treesitter-cli cargo-tools ltex alacritty node libvirt docker shell neovim ghidra lazydocker gdb gef-gep font plugins theme config nvim-plugins sway network"
+PRESET_PERSONAL="removesnap syspkgs-core syspkgs-full pipx-tools go rust treesitter-cli cargo-tools ltex alacritty node libvirt docker shell neovim ghidra lazydocker gdb gef-gep font plugins theme config personal-config nvim-plugins sway network"
 PRESET_DEVCORE="config syspkgs-core rust go node pipx-tools cargo-tools alacritty shell plugins neovim nvim-plugins font theme"
 
 # Capability detection (Debian/Ubuntu apt-based by design).

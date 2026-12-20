@@ -31,11 +31,11 @@ The installer is a component registry — each component declares whether it nee
 | ---------- | -------------------------------------------------------------------------------------------------------- |
 | `personal` | everything: shell, editor, terminal, Sway desktop, dev tools, firewall                                   |
 | `dev-core` | shell + Neovim + tmux + Alacritty + cargo tools + Go/Rust/Node — non-invasive (no desktop/firewall/VMs/services), still needs root for apt + toolchain |
-| `config`   | dotfiles only, no installs (the floor; safe on locked-down boxes)                                        |
+| `config`   | dotfiles only, no installs (the floor; safe on locked-down boxes); of Claude's files only the statusline |
 
 **Components** (custom menu)
 
-- **Base**: `syspkgs-core` / `syspkgs-full` (apt), `config` (dotfiles floor)
+- **Base**: `syspkgs-core` / `syspkgs-full` (apt), `config` (dotfiles floor), `personal-config` (`.ssh/config` + Claude settings/agents; `personal` only, it overwrites a work box's own)
 - **Languages**: `rust`, `go`, `node`
 - **Shell**: `shell` (zsh, oh-my-zsh, fzf), `plugins` (powerlevel10k, zsh-autosuggestions)
 - **Editor**: `neovim`, `nvim-plugins` (headless lazy.nvim restore/treesitter + a pynvim venv for the isort rplugin), `theme`, `treesitter-cli`, `cargo-tools` (eza, bat, ripgrep, git-delta, asm-lsp, stylua), `ltex` (ltex-ls-plus), `pipx-tools` (clangd, clang-format, pyright)
