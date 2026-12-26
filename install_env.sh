@@ -764,7 +764,9 @@ installNetwork() {
 			[ -f "$stack$f" ] && { compose_file="$stack$f"; break; }
 		done
 		[ -n "$compose_file" ] || continue
-		if ! "${DOCKER[@]}" compose -f "$compose_file" up -d; then
+		# No -f: from the stack's dir compose also loads a docker-compose.override.yaml
+		# (claude_state links one into ~/dockers/claude)
+		if ! (cd "$stack" && "${DOCKER[@]}" compose up -d); then
 			echo "[!] WARNING: could not start $(basename "$stack") ($compose_file)"
 		fi
 	done

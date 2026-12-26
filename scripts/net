@@ -278,16 +278,17 @@ elif [[ "$1" == "config" ]]; then
 		mapfile -t stacks <<< "$stacks"
 		for compose_file in "${stacks[@]}"; do
 			[[ -n "$compose_file" ]] || continue
-			docker_name=$(basename "$(dirname "$compose_file")")
+			stack_dir=$(dirname "$compose_file")
+			docker_name=$(basename "$stack_dir")
+			# No -f: from the stack's dir compose also loads a docker-compose.override.yaml.
 			# Stopped ones stay stopped (a restart would start them)
-			if [[ -z "$(docker compose -f "$compose_file" ps --status running -q 2>/dev/null)" ]]; then
+			if [[ -z "$(cd "$stack_dir" && docker compose ps --status running -q 2>/dev/null)" ]]; then
 				echo "    Skipping $docker_name (not running)"
 				continue
 			fi
 
 			echo "    Restarting $docker_name..."
-			docker compose -f "$compose_file" down
-			docker compose -f "$compose_file" up -d
+			(cd "$stack_dir" && docker compose down && docker compose up -d)
 		done
 		echo "[+] Docker containers reloaded"
 	fi
